@@ -1,0 +1,66 @@
+name: Notify DeployLens on Deploy
+
+# Copy this workflow into any application repository to record deployments
+# in DeployLens in under 2 minutes.
+#
+# Required repository variables / secrets:
+#   Vars:    DEPLOYLENS_URL            (e.g. https://deploylens.example.com)
+#   Vars:    DEPLOYLENS_SERVICE_SLUG   (e.g. payment-api)
+#   Secrets: DEPLOYLENS_WEBHOOK_SECRET (matches WEBHOOK_SECRET in server/.env)
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Target environment
+        required: true
+        default: production
+        type: choice
+        options: [development, staging, production]
+      version:
+        description: Release version or tag (e.g. v2.15.0)
+        required: true
+        type: string
+      status:
+        description: Deployment status
+        required: true
+        default: success
+        type: choice
+        options: [started, success, failed, rolled_back]
+
+jobs:
+  report-deployment:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Send deployment event to DeployLens
+        env:
+          DEPLOYLENS_URL: ${{ vars.DEPLOYLENS_URL }}
+          DEPLOYLENS_SERVICE_SLUG: ${{ vars.DEPLOYLENS_SERVICE_SLUG }}
+          DEPLOYLENS_WEBHOOK_SECRET: ${{ secrets.DEPLOYLENS_WEBHOOK_SECRET }}
+          TARGET_ENV: ${{ inputs.environment }}
+          RELEASE_VERSION: ${{ inputs.version }}
+          DEPLOY_STATUS: ${{ inputs.status }}
+        run: |
+          if [ -z "$DEPLOYLENS_URL" ] || [ -z "$DEPLOYLENS_WEBHOOK_SECRET" ]; then
+            echo "Set DEPLOYLENS_URL var and DEPLOYLENS_WEBHOOK_SECRET secret first."
+            exit 1
+          fi
+
+          PAYLOAD=$(jq -n \
+            --arg serviceSlug "${DEPLOYLENS_SERVICE_SLUG:-payment-api}" \
+            --arg environment "$TARGET_ENV" \
+            --arg version "$RELEASE_VERSION" \
+            --arg commitSha "${GITHUB_SHA}" \
+            --arg branch "${GITHUB_REF_NAME}" \
+            --arg actor "${GITHUB_ACTOR}" \
+            --arg status "$DEPLOY_STATUS" \
+            --arg externalId "gha-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" \
+            --arg releaseUrl "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}" \
+            --arg notes "Reported by GitHub Actions workflow ${GITHUB_WORKFLOW}" \
+            '{serviceSlug: $serviceSlug, environment: $environment, version: $version, commitSha: $commitSha, branch: $branch, actor: $actor, status: $status, externalId: $externalId, releaseUrl: $releaseUrl, notes: $notes}')
+
+          curl -fsSL -X POST "${DEPLOYLENS_URL%/}/api/v1/webhooks/deployments" \
+            -H "Content-Type: application/json" \
+            -H "x-webhook-secret: ${DEPLOYLENS_WEBHOOK_SECRET}" \
+            -d "$PAYLOAD"
+

@@ -1,0 +1,27 @@
+{
+  "action": "triggered",
+  "data": {
+    "issue": {
+      "id": "512349876",
+      "shortId": "PAYMENT-API-4K",
+      "title": "DatabaseTimeoutError: Pool exhausted acquiring connection",
+      "culprit": "POST /api/checkout",
+      "level": "error",
+      "project": {
+        "slug": "payment-api"
+      },
+      "metadata": {
+        "value": "Timed out waiting 5000ms for an available Postgres connection"
+      },
+      "web_url": "https://sentry.example.com/organizations/demo/issues/512349876/",
+      "lastSeen": "2026-12-30T12:00:00.000Z"
+    },
+    "event": {
+      "event_id": "a1b2c3d4e5f67890",
+      "environment": "production",
+      "level": "error",
+      "timestamp": "2026-12-30T12:00:00.000Z"
+    }
+  }
+}
+

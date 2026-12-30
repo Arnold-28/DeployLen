@@ -1,0 +1,28 @@
+{
+  "receiver": "deploylens",
+  "status": "firing",
+  "commonLabels": {
+    "service": "payment-api",
+    "environment": "production"
+  },
+  "alerts": [
+    {
+      "status": "firing",
+      "fingerprint": "9a3f12b8c4e501",
+      "labels": {
+        "alertname": "HighCheckoutLatency",
+        "service": "payment-api",
+        "environment": "production",
+        "severity": "critical",
+        "instance": "payment-api-pod-7f8d9"
+      },
+      "annotations": {
+        "summary": "Checkout p95 latency exceeded 1200ms",
+        "description": "p95 latency stayed above 1200ms for 3 consecutive minutes after traffic ramp."
+      },
+      "startsAt": "2026-12-30T12:00:00.000Z",
+      "generatorURL": "https://prometheus.example.com/graph?g0.expr=histogram_quantile"
+    }
+  ]
+}
+
